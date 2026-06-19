@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Visitor Registration | AMC Smart VMS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="header"></div>
+
+<main class="flex-1 max-w-2xl w-full mx-auto px-4 py-8">
+  <div class="amc-card p-6 sm:p-8">
+    <h1 class="text-xl font-bold text-slate-800">Visitor Registration Form</h1>
+    <p class="text-slate-500 text-sm mt-1 mb-6">Please fill in your details accurately. Your request will be reviewed by the AMC administration.</p>
+
+    <form id="reg-form" class="space-y-4">
+      <div>
+        <label class="text-sm font-medium text-slate-700">Full Name *</label>
+        <input required name="full_name" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" placeholder="e.g. Rajesh Patel" />
+      </div>
+      <div>
+        <label class="text-sm font-medium text-slate-700">Mobile Number *</label>
+        <input required name="mobile_number" pattern="[0-9]{10}" maxlength="10" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" placeholder="10-digit mobile number" />
+      </div>
+      <div>
+        <label class="text-sm font-medium text-slate-700">Address *</label>
+        <textarea required name="address" rows="2" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" placeholder="Full address"></textarea>
+      </div>
+      <div>
+        <label class="text-sm font-medium text-slate-700">Purpose of Visit *</label>
+        <input required name="purpose_of_visit" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" placeholder="e.g. Property tax query" />
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="text-sm font-medium text-slate-700">Department *</label>
+          <select required name="department" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--amc-blue)] outline-none">
+            <option value="">Select department</option>
+            <option>Revenue & Tax</option>
+            <option>Town Planning</option>
+            <option>Health & Sanitation</option>
+            <option>Water Works</option>
+            <option>Engineering</option>
+            <option>General Administration</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-sm font-medium text-slate-700">Officer to Meet *</label>
+          <input required name="officer_name" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" placeholder="e.g. Mr. S. Shah" />
+        </div>
+      </div>
+
+      <div>
+        <label class="text-sm font-medium text-slate-700">Visitor Photo *</label>
+        <div class="mt-2 flex flex-wrap gap-3">
+          <button type="button" id="btn-camera" class="px-3 py-2 text-sm rounded-lg border border-[var(--amc-blue)] text-[var(--amc-blue)] font-medium">📷 Use Camera</button>
+          <label class="px-3 py-2 text-sm rounded-lg border border-slate-300 text-slate-600 font-medium cursor-pointer">
+            ⬆️ Upload Photo
+            <input id="file-input" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+
+        <div id="camera-wrap" class="hidden mt-3">
+          <video id="video" class="rounded-lg w-full max-w-xs border" autoplay playsinline></video>
+          <button type="button" id="btn-capture" class="amc-btn-primary mt-2 px-4 py-2 rounded-lg text-sm">Capture Photo</button>
+        </div>
+
+        <div id="preview-wrap" class="mt-3 hidden">
+          <img id="preview-img" class="w-32 h-32 object-cover rounded-lg border-2 border-[var(--amc-blue)]" />
+        </div>
+      </div>
+
+      <button type="submit" class="amc-btn-primary w-full py-3 rounded-lg font-semibold mt-2">Submit Registration</button>
+    </form>
+
+    <div id="success-box" class="hidden text-center py-10">
+      <div class="text-5xl mb-3">✅</div>
+      <h2 class="text-lg font-semibold text-slate-800">Registration Submitted!</h2>
+      <p class="text-slate-500 text-sm mt-1">Your request is pending admin approval. Check status below.</p>
+      <button id="btn-check-status" class="amc-btn-primary mt-5 px-5 py-2 rounded-lg text-sm">Check My Pass Status</button>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+
+<script src="/js/common.js"></script>
+<script>
+document.getElementById("header").innerHTML = renderHeader("Visitor Registration");
+document.getElementById("footer").innerHTML = renderFooter();
+
+let photoBase64 = null;
+let stream = null;
+
+document.getElementById("btn-camera").addEventListener("click", async () => {
+  const wrap = document.getElementById("camera-wrap");
+  wrap.classList.toggle("hidden");
+  if (!wrap.classList.contains("hidden") && !stream) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      document.getElementById("video").srcObject = stream;
+    } catch (e) {
+      toast("Camera not available: " + e.message, "error");
+    }
+  }
+});
+
+document.getElementById("btn-capture").addEventListener("click", () => {
+  const video = document.getElementById("video");
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  photoBase64 = canvas.toDataURL("image/jpeg", 0.85);
+  showPreview(photoBase64);
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  document.getElementById("camera-wrap").classList.add("hidden");
+});
+
+document.getElementById("file-input").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { photoBase64 = reader.result; showPreview(photoBase64); };
+  reader.readAsDataURL(file);
+});
+
+function showPreview(src) {
+  document.getElementById("preview-img").src = src;
+  document.getElementById("preview-wrap").classList.remove("hidden");
+}
+
+document.getElementById("reg-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!photoBase64) { toast("Please capture or upload a photo", "error"); return; }
+  const form = e.target;
+  const payload = {
+    full_name: form.full_name.value,
+    mobile_number: form.mobile_number.value,
+    address: form.address.value,
+    purpose_of_visit: form.purpose_of_visit.value,
+    department: form.department.value,
+    officer_name: form.officer_name.value,
+    photo_base64: photoBase64,
+  };
+  try {
+    const data = await Api.post("/visitor/register", payload);
+    localStorage.setItem("amc_visitor_id", data.visitor.id);
+    form.classList.add("hidden");
+    document.getElementById("success-box").classList.remove("hidden");
+  } catch (err) {
+    toast(err.message, "error");
+  }
+});
+
+document.getElementById("btn-check-status").addEventListener("click", () => {
+  const id = localStorage.getItem("amc_visitor_id");
+  window.location.href = `/pass.html?id=${id}`;
+});
+</script>
+</body>
+</html>

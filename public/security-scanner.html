@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Security Scanner | AMC Smart VMS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/style.css" />
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="header"></div>
+
+<main class="flex-1 max-w-md w-full mx-auto px-4 py-6">
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-lg font-bold text-slate-800">Security QR Scanner</h1>
+    <button id="btn-logout" class="text-xs border border-slate-300 px-3 py-1.5 rounded-lg text-slate-600">Logout</button>
+  </div>
+
+  <div class="amc-card p-4">
+    <div id="reader" class="rounded-lg overflow-hidden"></div>
+    <div class="mt-3 flex gap-2">
+      <input id="manual-code" placeholder="Or enter pass code manually e.g. AMC-1-AB12CD34" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" />
+      <button id="btn-manual" class="amc-btn-primary px-3 py-2 rounded-lg text-xs">Check</button>
+    </div>
+  </div>
+
+  <div id="result-box" class="amc-card p-4 mt-4 hidden"></div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/common.js"></script>
+<script>
+document.getElementById("header").innerHTML = renderHeader("Security Checkpoint");
+document.getElementById("footer").innerHTML = renderFooter();
+
+const user = JSON.parse(localStorage.getItem("amc_user") || "null");
+if (!user || (user.role !== "security" && user.role !== "admin")) window.location.href = "/security-login.html";
+
+document.getElementById("btn-logout").addEventListener("click", () => {
+  localStorage.removeItem("amc_token");
+  localStorage.removeItem("amc_user");
+  window.location.href = "/security-login.html";
+});
+
+async function handleScan(passCode) {
+  try {
+    const { action, pass, visitor } = await Api.post("/security/scan", { pass_code: passCode });
+    renderResult(action, pass, visitor);
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+function renderResult(action, pass, visitor) {
+  const box = document.getElementById("result-box");
+  box.classList.remove("hidden");
+
+  let actionHtml = "";
+  if (action === "ready_check_in") {
+    actionHtml = `<button id="btn-action" data-id="${pass.id}" data-type="checkin" class="amc-btn-primary w-full py-2.5 rounded-lg text-sm font-semibold mt-3">Confirm Check-In</button>`;
+  } else if (action === "ready_check_out") {
+    actionHtml = `<button id="btn-action" data-id="${pass.id}" data-type="checkout" class="w-full py-2.5 rounded-lg text-sm font-semibold mt-3 bg-slate-700 text-white">Confirm Check-Out</button>`;
+  } else {
+    actionHtml = `<div class="text-center text-xs text-slate-400 mt-3">This pass has already completed check-out.</div>`;
+  }
+
+  box.innerHTML = `
+    <div class="flex items-center gap-3 border-b pb-3 mb-3">
+      <img src="${visitor.photo_path || ''}" class="w-14 h-14 rounded-lg object-cover border-2 border-[var(--amc-blue)]" />
+      <div>
+        <div class="font-semibold text-slate-800">${visitor.full_name}</div>
+        <div class="text-xs text-slate-500">${visitor.department} · ${visitor.officer_name}</div>
+        <span class="status-pill status-${pass.status} inline-block mt-1">${pass.status.replace('_',' ')}</span>
+      </div>
+    </div>
+    <div class="text-xs text-slate-500"><strong>Pass Code:</strong> ${pass.pass_code}</div>
+    ${actionHtml}
+  `;
+
+  const actBtn = document.getElementById("btn-action");
+  if (actBtn) {
+    actBtn.addEventListener("click", async () => {
+      try {
+        const endpoint = actBtn.dataset.type === "checkin" ? `/security/checkin/${actBtn.dataset.id}` : `/security/checkout/${actBtn.dataset.id}`;
+        const data = await Api.post(endpoint, {});
+        toast(data.message, "success");
+        renderResult(actBtn.dataset.type === "checkin" ? "ready_check_out" : "already_checked_out", data.pass, visitor);
+      } catch (e) { toast(e.message, "error"); }
+    });
+  }
+}
+
+document.getElementById("btn-manual").addEventListener("click", () => {
+  const v = document.getElementById("manual-code").value.trim();
+  if (v) handleScan(v);
+});
+
+const qrRegion = new Html5Qrcode("reader");
+Html5Qrcode.getCameras().then(cameras => {
+  if (cameras && cameras.length) {
+    qrRegion.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 220 },
+      (decodedText) => { handleScan(decodedText); },
+      () => {}
+    ).catch(() => {
+      document.getElementById("reader").innerHTML = `<p class="text-xs text-slate-400 p-4 text-center">Camera unavailable. Use manual code entry below.</p>`;
+    });
+  } else {
+    document.getElementById("reader").innerHTML = `<p class="text-xs text-slate-400 p-4 text-center">No camera found. Use manual code entry below.</p>`;
+  }
+}).catch(() => {
+  document.getElementById("reader").innerHTML = `<p class="text-xs text-slate-400 p-4 text-center">Camera permission denied. Use manual code entry below.</p>`;
+});
+</script>
+</body>
+</html>

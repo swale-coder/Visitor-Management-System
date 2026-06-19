@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AMC Smart Visitor Management System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/style.css" />
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="header"></div>
+
+<main class="flex-1 max-w-4xl w-full mx-auto px-4 py-10">
+  <div class="amc-card p-8 text-center">
+    <h1 class="text-2xl font-bold text-slate-800">Welcome to AMC Reception</h1>
+    <p class="text-slate-500 mt-2 text-sm">Scan the QR code below at the reception kiosk to register as a visitor.</p>
+
+    <div class="flex justify-center my-8">
+      <canvas id="qr-canvas" class="border-4 border-[var(--amc-blue)] rounded-xl p-2 bg-white"></canvas>
+    </div>
+
+    <p class="text-xs text-slate-400 mb-6">This QR links to the visitor registration form (simulated reception display).</p>
+
+    <a href="/register.html" class="amc-btn-primary inline-block px-6 py-3 rounded-lg font-medium">
+      I scanned it — Open Registration Form
+    </a>
+
+    <div class="grid sm:grid-cols-3 gap-3 mt-10 text-sm">
+      <a href="/admin-login.html" class="amc-card p-4 hover:shadow-lg border border-slate-100">
+        <div class="font-semibold text-[var(--amc-blue)]">Admin Login</div>
+        <div class="text-slate-500 text-xs mt-1">Approve / reject visitors</div>
+      </a>
+      <a href="/security-login.html" class="amc-card p-4 hover:shadow-lg border border-slate-100">
+        <div class="font-semibold text-[var(--amc-blue)]">Security Login</div>
+        <div class="text-slate-500 text-xs mt-1">Scan passes, check in/out</div>
+      </a>
+      <a href="/register.html" class="amc-card p-4 hover:shadow-lg border border-slate-100">
+        <div class="font-semibold text-[var(--amc-blue)]">Visitor Registration</div>
+        <div class="text-slate-500 text-xs mt-1">New visit request</div>
+      </a>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+
+<script src="/js/common.js"></script>
+<script>
+  document.getElementById("header").innerHTML = renderHeader("Reception Kiosk Display");
+  document.getElementById("footer").innerHTML = renderFooter();
+
+  const url = window.location.origin + "/register.html";
+  QRCode.toCanvas(document.getElementById("qr-canvas"), url, { width: 220, margin: 1, color: { dark: "#1450A3" } });
+</script>
+</body>
+</html>

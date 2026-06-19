@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Login | AMC Smart VMS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="header"></div>
+<main class="flex-1 flex items-center justify-center px-4">
+  <div class="amc-card p-8 w-full max-w-sm">
+    <div class="text-center mb-6">
+      <div class="w-12 h-12 rounded-xl bg-[var(--amc-blue)] text-white flex items-center justify-center font-bold mx-auto mb-3">AMC</div>
+      <h1 class="font-bold text-lg text-slate-800">Admin Login</h1>
+      <p class="text-xs text-slate-400 mt-1">Powered by <span class="font-semibold text-[var(--amc-blue)]">Aiventra AI</span></p>
+    </div>
+    <form id="login-form" class="space-y-4">
+      <div>
+        <label class="text-sm font-medium text-slate-700">Email</label>
+        <input required type="email" name="email" value="admin@amc.gov.in" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" />
+      </div>
+      <div>
+        <label class="text-sm font-medium text-slate-700">Password</label>
+        <input required type="password" name="password" value="admin123" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" />
+      </div>
+      <button class="amc-btn-primary w-full py-2.5 rounded-lg font-semibold text-sm">Login</button>
+    </form>
+    <p class="text-xs text-slate-400 mt-4 text-center">Demo credentials pre-filled.</p>
+  </div>
+</main>
+<div id="footer"></div>
+<script src="/js/common.js"></script>
+<script>
+document.getElementById("header").innerHTML = renderHeader("Administrator Portal");
+document.getElementById("footer").innerHTML = renderFooter();
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const data = await Api.post("/auth/login", { email: f.email.value, password: f.password.value });
+    if (data.user.role !== "admin") { toast("This account is not an admin account", "error"); return; }
+    localStorage.setItem("amc_token", data.token);
+    localStorage.setItem("amc_user", JSON.stringify(data.user));
+    window.location.href = "/admin-dashboard.html";
+  } catch (err) {
+    toast(err.message, "error");
+  }
+});
+</script>
+</body>
+</html>

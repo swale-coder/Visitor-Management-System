@@ -1,0 +1,63 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "AMC Admin",
+      "email": "admin@amc.gov.in",
+      "password": "$2a$08$Tb3QrldjOzoNFlGUcMOl7uLSIRU3cgAZmGRgcqBdSfvW.y5O7KMIC",
+      "role": "admin",
+      "created_at": "2026-06-19T06:38:29.521Z"
+    },
+    {
+      "id": 2,
+      "name": "Security Guard",
+      "email": "security@amc.gov.in",
+      "password": "$2a$08$2iKVGVef6VKSm5.PjZRdWerjAhf9dKDJo0awG2m.cWqiAX05p.p0W",
+      "role": "security",
+      "created_at": "2026-06-19T06:38:29.521Z"
+    }
+  ],
+  "visitors": [
+    {
+      "id": 1,
+      "full_name": "Test 1",
+      "mobile_number": "6352781789",
+      "address": "Ahmedabad",
+      "purpose_of_visit": "property tax",
+      "department": "Revenue & Tax",
+      "officer_name": "MR. Patel",
+      "photo_path": "/uploads/1781851866071-1867b77c-c2c5-40b5-941c-5ff5d5078aeb.jpg",
+      "status": "approved",
+      "created_at": "2026-06-19T06:51:06.074Z",
+      "updated_at": "2026-06-19T06:52:08.327Z"
+    }
+  ],
+  "visitor_passes": [
+    {
+      "id": 1,
+      "visitor_id": 1,
+      "pass_code": "AMC-1-F14DE4B6",
+      "qr_data_url": "data:image/png;base64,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",
+      "valid_date": "2026-06-19",
+      "status": "checked_in",
+      "created_at": "2026-06-19T06:52:08.369Z",
+      "updated_at": "2026-06-19T06:55:21.359Z"
+    }
+  ],
+  "visit_logs": [
+    {
+      "id": 1,
+      "visitor_id": 1,
+      "pass_id": 1,
+      "action": "check_in",
+      "scanned_by": 2,
+      "created_at": "2026-06-19T06:55:21.359Z"
+    }
+  ],
+  "_seq": {
+    "users": 2,
+    "visitors": 1,
+    "visitor_passes": 1,
+    "visit_logs": 1
+  }
+}

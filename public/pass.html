@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Visitor Pass | AMC Smart VMS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="header"></div>
+
+<main class="flex-1 max-w-md w-full mx-auto px-4 py-8">
+  <div id="content" class="amc-card p-6 text-center">Loading...</div>
+  <div class="text-center mt-4">
+    <button id="btn-refresh" class="text-sm text-[var(--amc-blue)] font-medium underline">Refresh status</button>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/common.js"></script>
+<script>
+document.getElementById("header").innerHTML = renderHeader("Your Digital Visitor Pass");
+document.getElementById("footer").innerHTML = renderFooter();
+
+function getId() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("id") || localStorage.getItem("amc_visitor_id");
+}
+
+async function load() {
+  const id = getId();
+  const box = document.getElementById("content");
+  if (!id) { box.innerHTML = `<p class="text-slate-500 text-sm">No registration found. Please register first.</p><a href="/register.html" class="amc-btn-primary inline-block mt-4 px-4 py-2 rounded-lg text-sm">Register Now</a>`; return; }
+
+  try {
+    const { visitor, pass } = await Api.get(`/visitor/status/${id}`);
+    if (visitor.status === "pending") {
+      box.innerHTML = `
+        <div class="text-5xl mb-3">⏳</div>
+        <h2 class="font-semibold text-slate-800">Pending Admin Approval</h2>
+        <p class="text-slate-500 text-sm mt-2">Hi ${visitor.full_name}, your request is awaiting approval. Please wait at the reception.</p>
+        <span class="status-pill status-pending inline-block mt-4">Pending</span>
+      `;
+    } else if (visitor.status === "rejected") {
+      box.innerHTML = `
+        <div class="text-5xl mb-3">❌</div>
+        <h2 class="font-semibold text-slate-800">Request Rejected</h2>
+        <p class="text-slate-500 text-sm mt-2">Sorry ${visitor.full_name}, your visit request was not approved. Please contact reception.</p>
+        <span class="status-pill status-rejected inline-block mt-4">Rejected</span>
+      `;
+    } else if (visitor.status === "approved" && pass) {
+      const statusLabel = pass.status === "issued" ? "Approved - Not Checked In"
+        : pass.status === "checked_in" ? "Checked In" : "Checked Out";
+      box.innerHTML = `
+        <div class="text-left">
+          <div class="flex items-center gap-3 border-b pb-4 mb-4">
+            <img src="${visitor.photo_path || ''}" class="w-16 h-16 rounded-lg object-cover border-2 border-[var(--amc-blue)]" />
+            <div>
+              <div class="font-semibold text-slate-800">${visitor.full_name}</div>
+              <div class="text-xs text-slate-500">${visitor.department}</div>
+              <span class="status-pill status-${pass.status} inline-block mt-1">${statusLabel}</span>
+            </div>
+          </div>
+          <div class="text-xs text-slate-500 space-y-1 mb-4">
+            <div><strong>Officer:</strong> ${visitor.officer_name}</div>
+            <div><strong>Purpose:</strong> ${visitor.purpose_of_visit}</div>
+            <div><strong>Valid Date:</strong> ${pass.valid_date}</div>
+            <div><strong>Pass Code:</strong> ${pass.pass_code}</div>
+          </div>
+          <div class="flex justify-center">
+            <img src="${pass.qr_data_url}" class="w-48 h-48 border-4 border-[var(--amc-blue)] rounded-xl p-1 bg-white" />
+          </div>
+          <p class="text-center text-xs text-slate-400 mt-3">Show this QR to security at entry & exit.</p>
+        </div>
+      `;
+    } else {
+      box.innerHTML = `<p class="text-slate-500 text-sm">Status: ${visitor.status}</p>`;
+    }
+  } catch (e) {
+    box.innerHTML = `<p class="text-red-500 text-sm">${e.message}</p>`;
+  }
+}
+
+document.getElementById("btn-refresh").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>

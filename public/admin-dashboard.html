@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard | AMC Smart VMS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="header"></div>
+
+<main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-xl font-bold text-slate-800">Admin Dashboard</h1>
+      <p class="text-sm text-slate-500" id="welcome-msg"></p>
+    </div>
+    <button id="btn-logout" class="text-sm border border-slate-300 px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-50">Logout</button>
+  </div>
+
+  <div id="stats-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6"></div>
+
+  <div class="amc-card p-4 mb-6">
+    <div class="flex flex-wrap gap-2 items-center justify-between">
+      <div class="flex gap-2 flex-wrap" id="filter-tabs"></div>
+      <input id="search-box" placeholder="Search name, mobile, department, officer..." class="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full sm:w-72 focus:ring-2 focus:ring-[var(--amc-blue)] outline-none" />
+    </div>
+  </div>
+
+  <div class="amc-card p-2 sm:p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-slate-500 border-b">
+          <th class="py-2 px-2">Photo</th>
+          <th class="py-2 px-2">Visitor</th>
+          <th class="py-2 px-2">Department / Officer</th>
+          <th class="py-2 px-2">Purpose</th>
+          <th class="py-2 px-2">Status</th>
+          <th class="py-2 px-2">Pass</th>
+          <th class="py-2 px-2">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div id="empty-state" class="hidden text-center text-slate-400 text-sm py-10">No visitors found.</div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/common.js"></script>
+<script>
+document.getElementById("header").innerHTML = renderHeader("Administrator Dashboard");
+document.getElementById("footer").innerHTML = renderFooter();
+
+const user = JSON.parse(localStorage.getItem("amc_user") || "null");
+if (!user || user.role !== "admin") window.location.href = "/admin-login.html";
+document.getElementById("welcome-msg").textContent = `Welcome, ${user?.name || ""}`;
+
+document.getElementById("btn-logout").addEventListener("click", () => {
+  localStorage.removeItem("amc_token");
+  localStorage.removeItem("amc_user");
+  window.location.href = "/admin-login.html";
+});
+
+let currentFilter = "";
+let currentSearch = "";
+
+const tabs = [
+  { label: "All", value: "" },
+  { label: "Pending", value: "pending" },
+  { label: "Approved", value: "approved" },
+  { label: "Rejected", value: "rejected" },
+];
+
+function renderTabs() {
+  document.getElementById("filter-tabs").innerHTML = tabs.map(t => `
+    <button data-val="${t.value}" class="tab-btn text-xs px-3 py-1.5 rounded-full border ${currentFilter === t.value ? 'bg-[var(--amc-blue)] text-white border-[var(--amc-blue)]' : 'border-slate-300 text-slate-600'}">${t.label}</button>
+  `).join("");
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => { currentFilter = btn.dataset.val; renderTabs(); loadVisitors(); });
+  });
+}
+
+async function loadStats() {
+  const s = await Api.get("/admin/stats");
+  const cards = [
+    { label: "Total Visitors", val: s.total, color: "text-slate-800" },
+    { label: "Pending", val: s.pending, color: "text-amber-600" },
+    { label: "Approved", val: s.approved, color: "text-emerald-600" },
+    { label: "Checked In", val: s.checked_in, color: "text-cyan-600" },
+    { label: "Checked Out", val: s.checked_out, color: "text-slate-500" },
+  ];
+  document.getElementById("stats-grid").innerHTML = cards.map(c => `
+    <div class="amc-card p-4 text-center">
+      <div class="text-2xl font-bold ${c.color}">${c.val}</div>
+      <div class="text-xs text-slate-500 mt-1">${c.label}</div>
+    </div>
+  `).join("");
+}
+
+async function loadVisitors() {
+  const params = new URLSearchParams();
+  if (currentFilter) params.set("status", currentFilter);
+  if (currentSearch) params.set("q", currentSearch);
+  const { visitors } = await Api.get(`/admin/visitors?${params.toString()}`);
+  const body = document.getElementById("table-body");
+  document.getElementById("empty-state").classList.toggle("hidden", visitors.length > 0);
+
+  body.innerHTML = visitors.map(v => `
+    <tr class="border-b last:border-0">
+      <td class="py-2 px-2"><img src="${v.photo_path || ''}" class="w-10 h-10 rounded-lg object-cover border" /></td>
+      <td class="py-2 px-2">
+        <div class="font-medium text-slate-800">${v.full_name}</div>
+        <div class="text-xs text-slate-400">${v.mobile_number}</div>
+      </td>
+      <td class="py-2 px-2 text-xs text-slate-600">${v.department}<br/><span class="text-slate-400">${v.officer_name}</span></td>
+      <td class="py-2 px-2 text-xs text-slate-600 max-w-[160px]">${v.purpose_of_visit}</td>
+      <td class="py-2 px-2"><span class="status-pill status-${v.status}">${v.status}</span></td>
+      <td class="py-2 px-2 text-xs">
+        ${v.pass ? `<span class="status-pill status-${v.pass.status}">${v.pass.status.replace('_',' ')}</span>` : '-'}
+      </td>
+      <td class="py-2 px-2">
+        ${v.status === 'pending' ? `
+          <div class="flex gap-1">
+            <button class="approve-btn text-xs bg-emerald-600 text-white px-2 py-1 rounded-lg" data-id="${v.id}">Approve</button>
+            <button class="reject-btn text-xs bg-red-500 text-white px-2 py-1 rounded-lg" data-id="${v.id}">Reject</button>
+          </div>` : `<span class="text-xs text-slate-400">No action</span>`}
+      </td>
+    </tr>
+  `).join("");
+
+  document.querySelectorAll(".approve-btn").forEach(b => b.addEventListener("click", () => act(b.dataset.id, "approve")));
+  document.querySelectorAll(".reject-btn").forEach(b => b.addEventListener("click", () => act(b.dataset.id, "reject")));
+}
+
+async function act(id, action) {
+  try {
+    await Api.post(`/admin/${action}/${id}`, {});
+    toast(`Visitor ${action}d`, "success");
+    loadStats(); loadVisitors();
+  } catch (e) { toast(e.message, "error"); }
+}
+
+let searchTimer;
+document.getElementById("search-box").addEventListener("input", (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { currentSearch = e.target.value; loadVisitors(); }, 300);
+});
+
+renderTabs();
+loadStats();
+loadVisitors();
+setInterval(() => { loadStats(); loadVisitors(); }, 8000);
+</script>
+</body>
+</html>
